@@ -16,6 +16,13 @@ export type Photo = {
   alt: string;
 };
 
+export type GallerySet = {
+  id: string;
+  name: string;
+  description?: string;
+  photoIds: string[];
+};
+
 export type Gallery = {
   slug: string;
   brand: string;
@@ -23,6 +30,7 @@ export type Gallery = {
   date: string;
   cover?: { src: string; alt: string };
   photos: Photo[];
+  sets?: GallerySet[];
 };
 
 type PhotoFile = {

@@ -23,6 +23,7 @@ export function toGallery(s: StoredGallery): Gallery {
     date: s.date,
     cover: photos[0] ? { src: photos[0].src, alt: s.title } : undefined,
     photos,
+    sets: s.sets,
   };
 }
 

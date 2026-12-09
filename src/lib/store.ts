@@ -6,6 +6,38 @@ export const STORAGE_DIR = process.env.STORAGE_DIR ?? path.join(process.cwd(), "
 const GALLERIES_DIR = path.join(STORAGE_DIR, "galleries");
 
 export type StoredPhoto = { file: string; name: string; width: number; height: number };
+
+export type GallerySet = {
+  id: string;
+  name: string;
+  description?: string;
+  photoIds: string[];
+};
+
+export type FavoriteList = {
+  id: string;
+  name: string;
+  clientEmail: string;
+  createdAt: string;
+  selectionLimit?: number;
+  items: Array<{
+    photoId: string;
+    note?: string;
+    addedAt: string;
+  }>;
+  submitted: boolean;
+  submittedAt?: string;
+};
+
+export type ActivityLog = {
+  timestamp: string;
+  type: "view" | "download" | "favorite" | "unfavorite" | "unlock";
+  clientEmail?: string;
+  photoId?: string;
+  favoriteListId?: string;
+  metadata?: Record<string, unknown>;
+};
+
 export type StoredGallery = {
   slug: string;
   brand: string;
@@ -14,6 +46,9 @@ export type StoredGallery = {
   passwordHash?: string;
   createdAt: string;
   photos: StoredPhoto[];
+  sets?: GallerySet[];
+  favoriteLists?: FavoriteList[];
+  activityLog?: ActivityLog[];
 };
 
 export const isValidSlug = (s: string) => /^[a-z0-9][a-z0-9-]{0,63}$/.test(s);
@@ -156,3 +191,150 @@ export const MIME_BY_EXT: Record<string, string> = {
   ".png": "image/png",
   ".webp": "image/webp",
 };
+
+export async function addSet(slug: string, name: string, description?: string): Promise<GallerySet | null> {
+  return withLock(slug, async () => {
+    const gallery = await getStored(slug);
+    if (!gallery) return null;
+    
+    if (!gallery.sets) gallery.sets = [];
+    const set: GallerySet = {
+      id: `set-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`,
+      name,
+      description,
+      photoIds: [],
+    };
+    gallery.sets.push(set);
+    await writeJson(slug, gallery);
+    return set;
+  });
+}
+
+export async function updateSet(
+  slug: string,
+  setId: string,
+  patch: { name?: string; description?: string; photoIds?: string[] }
+): Promise<GallerySet | null> {
+  return withLock(slug, async () => {
+    const gallery = await getStored(slug);
+    if (!gallery || !gallery.sets) return null;
+    
+    const set = gallery.sets.find((s) => s.id === setId);
+    if (!set) return null;
+    
+    if (patch.name !== undefined) set.name = patch.name;
+    if (patch.description !== undefined) set.description = patch.description;
+    if (patch.photoIds !== undefined) set.photoIds = patch.photoIds;
+    
+    await writeJson(slug, gallery);
+    return set;
+  });
+}
+
+export async function deleteSet(slug: string, setId: string): Promise<boolean> {
+  return withLock(slug, async () => {
+    const gallery = await getStored(slug);
+    if (!gallery || !gallery.sets) return false;
+    
+    const index = gallery.sets.findIndex((s) => s.id === setId);
+    if (index === -1) return false;
+    
+    gallery.sets.splice(index, 1);
+    await writeJson(slug, gallery);
+    return true;
+  });
+}
+
+export async function addFavoriteList(
+  slug: string,
+  clientEmail: string,
+  name: string,
+  selectionLimit?: number
+): Promise<FavoriteList | null> {
+  return withLock(slug, async () => {
+    const gallery = await getStored(slug);
+    if (!gallery) return null;
+    
+    if (!gallery.favoriteLists) gallery.favoriteLists = [];
+    const list: FavoriteList = {
+      id: `fav-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`,
+      name,
+      clientEmail,
+      createdAt: new Date().toISOString(),
+      selectionLimit,
+      items: [],
+      submitted: false,
+    };
+    gallery.favoriteLists.push(list);
+    await writeJson(slug, gallery);
+    return list;
+  });
+}
+
+export async function toggleFavorite(
+  slug: string,
+  listId: string,
+  photoId: string,
+  note?: string
+): Promise<FavoriteList | null> {
+  return withLock(slug, async () => {
+    const gallery = await getStored(slug);
+    if (!gallery || !gallery.favoriteLists) return null;
+    
+    const list = gallery.favoriteLists.find((l) => l.id === listId);
+    if (!list) return null;
+    
+    const existingIndex = list.items.findIndex((item) => item.photoId === photoId);
+    
+    if (existingIndex >= 0) {
+      list.items.splice(existingIndex, 1);
+    } else {
+      if (list.selectionLimit && list.items.length >= list.selectionLimit) {
+        return null;
+      }
+      list.items.push({
+        photoId,
+        note,
+        addedAt: new Date().toISOString(),
+      });
+    }
+    
+    await writeJson(slug, gallery);
+    return list;
+  });
+}
+
+export async function submitFavoriteList(slug: string, listId: string): Promise<FavoriteList | null> {
+  return withLock(slug, async () => {
+    const gallery = await getStored(slug);
+    if (!gallery || !gallery.favoriteLists) return null;
+    
+    const list = gallery.favoriteLists.find((l) => l.id === listId);
+    if (!list) return null;
+    
+    list.submitted = true;
+    list.submittedAt = new Date().toISOString();
+    
+    await writeJson(slug, gallery);
+    return list;
+  });
+}
+
+export async function logActivity(slug: string, activity: Omit<ActivityLog, "timestamp">): Promise<void> {
+  return withLock(slug, async () => {
+    const gallery = await getStored(slug);
+    if (!gallery) return;
+    
+    if (!gallery.activityLog) gallery.activityLog = [];
+    gallery.activityLog.push({
+      ...activity,
+      timestamp: new Date().toISOString(),
+    });
+    
+    if (gallery.activityLog.length > 10000) {
+      gallery.activityLog = gallery.activityLog.slice(-5000);
+    }
+    
+    await writeJson(slug, gallery);
+  });
+}
