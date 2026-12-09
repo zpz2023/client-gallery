@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import AdminLogin from "@/components/AdminLogin";
-import UploadManager from "@/components/UploadManager";
+import CollectionsHome from "@/components/CollectionsHome";
 import { adminConfigured, isAdmin } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Upload photos | ZPZ Photography",
+  title: "Collections | ZPZ Photography",
   robots: { index: false, follow: false },
 };
 
@@ -25,5 +25,5 @@ export default async function AdminPage() {
     );
   }
   if (!(await isAdmin())) return <AdminLogin />;
-  return <UploadManager />;
+  return <CollectionsHome />;
 }
