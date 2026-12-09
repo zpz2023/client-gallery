@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { hashPassword, requireAdmin } from "@/lib/auth";
-import { BRAND, formatEventDate, reservedSlugs, summarize } from "@/lib/galleries";
+import { BRAND, cleanCategory, formatEventDate, reservedSlugs, summarize } from "@/lib/galleries";
 import { createStored, listStored } from "@/lib/store";
 
 export async function GET() {
@@ -28,6 +28,7 @@ export async function POST(req: Request) {
     title,
     date,
     passwordHash: password ? hashPassword(password) : undefined,
+    category: typeof body.category === "string" ? cleanCategory(body.category) : undefined,
     reservedSlugs: reservedSlugs(),
   });
   return NextResponse.json({ gallery: summarize(gallery) }, { status: 201 });

@@ -45,6 +45,12 @@ export type StoredGallery = {
   date: string;
   passwordHash?: string;
   createdAt: string;
+  /** Homepage category tab, e.g. "Wedding". */
+  category?: string;
+  /** File name of the cover photo; falls back to the first photo when unset. */
+  cover?: string;
+  /** Kept off the public homepage. */
+  hidden?: boolean;
   photos: StoredPhoto[];
   sets?: GallerySet[];
   favoriteLists?: FavoriteList[];
@@ -108,6 +114,7 @@ export async function createStored(input: {
   title: string;
   date: string;
   passwordHash?: string;
+  category?: string;
   reservedSlugs: string[];
 }): Promise<StoredGallery> {
   const base = slugify(input.title) || "gallery";
@@ -121,6 +128,7 @@ export async function createStored(input: {
     title: input.title,
     date: input.date,
     passwordHash: input.passwordHash,
+    category: input.category,
     createdAt: new Date().toISOString(),
     photos: [],
     sets: [{ id: newSetId(), name: "Highlights", photoIds: [] }],
@@ -132,13 +140,27 @@ export async function createStored(input: {
 
 export function updateStored(
   slug: string,
-  patch: { title?: string; date?: string; passwordHash?: string | null },
+  patch: {
+    title?: string;
+    date?: string;
+    passwordHash?: string | null;
+    category?: string | null;
+    cover?: string | null;
+    hidden?: boolean;
+  },
 ) {
   return withLock(slug, async () => {
     const gallery = await getStored(slug);
     if (!gallery) return null;
     if (patch.title !== undefined) gallery.title = patch.title;
     if (patch.date !== undefined) gallery.date = patch.date;
+    if (patch.category === null) delete gallery.category;
+    else if (patch.category !== undefined) gallery.category = patch.category;
+    if (patch.cover === null) delete gallery.cover;
+    else if (patch.cover !== undefined && gallery.photos.some((p) => p.file === patch.cover)) {
+      gallery.cover = patch.cover;
+    }
+    if (patch.hidden !== undefined) gallery.hidden = patch.hidden || undefined;
     if (patch.passwordHash === null) delete gallery.passwordHash;
     else if (patch.passwordHash !== undefined) gallery.passwordHash = patch.passwordHash;
     await writeJson(slug, gallery);

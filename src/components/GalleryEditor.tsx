@@ -12,6 +12,9 @@ export type EditorGallery = {
   title: string;
   date: string;
   locked: boolean;
+  category: string;
+  cover: string | null;
+  hidden: boolean;
   photos: Photo[];
   sets: GallerySet[];
 };
@@ -28,6 +31,7 @@ type Upload = {
 type Tab = "photos" | "activity" | "settings";
 type Sort = "uploaded" | "name-asc" | "name-desc";
 type Toast = { text: string; undo?: () => void };
+type Meta = { title: string; date: string; locked: boolean; category: string; cover: string | null; hidden: boolean };
 
 const UNSORTED = "__unsorted";
 const PHOTO_DRAG = "application/x-zpz-photos";
@@ -73,11 +77,24 @@ const icons = {
 
 export default function GalleryEditor({ initial }: { initial: EditorGallery }) {
   const slug = initial.slug;
-  const [meta, setMeta] = useState({ title: initial.title, date: initial.date, locked: initial.locked });
+  const [meta, setMeta] = useState<Meta>({
+    title: initial.title,
+    date: initial.date,
+    locked: initial.locked,
+    category: initial.category,
+    cover: initial.cover,
+    hidden: initial.hidden,
+  });
   const [photos, setPhotos] = useState<Photo[]>(initial.photos);
   const [sets, setSets] = useState<GallerySet[]>(initial.sets);
   const [tab, setTab] = useState<Tab>("photos");
-  const [view, setView] = useState<string>(initial.sets[0]?.id ?? UNSORTED);
+  const [view, setView] = useState<string>(() => {
+    const filled = initial.sets.find((s) => s.photoIds.length);
+    if (filled) return filled.id;
+    const sorted = new Set(initial.sets.flatMap((s) => s.photoIds));
+    if (initial.photos.some((p) => !sorted.has(p.file))) return UNSORTED;
+    return initial.sets[0]?.id ?? UNSORTED;
+  });
 
   const [selected, setSelected] = useState<string[]>([]);
   const [anchor, setAnchor] = useState<string | null>(null);
@@ -137,7 +154,10 @@ export default function GalleryEditor({ initial }: { initial: EditorGallery }) {
   }, [photos, setOf, viewSetId, query, sort]);
 
   const viewUploads = uploads.filter((u) => u.setId === viewSetId);
-  const cover = photos.find((p) => setOf.get(p.file) === sets[0]?.id) ?? photos[0];
+  const cover =
+    photos.find((p) => p.file === meta.cover) ??
+    photos.find((p) => setOf.get(p.file) === sets.find((s) => s.photoIds.length)?.id) ??
+    photos[0];
 
   useEffect(() => {
     if (view !== UNSORTED && !sets.some((s) => s.id === view)) setView(sets[0]?.id ?? UNSORTED);
@@ -435,6 +455,18 @@ export default function GalleryEditor({ initial }: { initial: EditorGallery }) {
     },
   };
 
+  async function makeCover(file: string) {
+    setMenu(null);
+    const previous = meta.cover;
+    setMeta((m) => ({ ...m, cover: file }));
+    const res = await fetch(`/api/admin/galleries/${slug}`, jsonInit("PATCH", { cover: file }));
+    if (res.ok) notify({ text: "Cover updated" });
+    else {
+      setMeta((m) => ({ ...m, cover: previous }));
+      notify({ text: "Couldn't set the cover." });
+    }
+  }
+
   async function copyLink() {
     await navigator.clipboard.writeText(`${location.origin}/gallery/${slug}`).catch(() => {});
     notify({ text: "Client link copied" });
@@ -573,7 +605,7 @@ export default function GalleryEditor({ initial }: { initial: EditorGallery }) {
           onClick={() => setTab("settings")}
           className="ml-2 hidden rounded-full bg-panel px-3.5 py-1.5 text-[11px] font-medium uppercase tracking-[0.12em] text-ink-light hover:bg-line sm:block"
         >
-          {meta.locked ? "Password" : "Public"}
+          {meta.hidden ? "Hidden" : meta.locked ? "Password" : "Public"}
         </button>
 
         <div className="ml-auto flex items-center gap-1 sm:gap-3">
@@ -890,6 +922,10 @@ export default function GalleryEditor({ initial }: { initial: EditorGallery }) {
                                 setMenu(null);
                                 move([photo.file], setId);
                               })}
+                              <div className="my-1.5 border-t border-line" />
+                              <MenuItem onClick={() => makeCover(photo.file)} checked={cover?.file === photo.file}>
+                                Set as cover
+                              </MenuItem>
                             </Menu>
                           )}
                         </div>
@@ -1073,13 +1109,25 @@ function SettingsPanel({
   onError,
 }: {
   slug: string;
-  meta: { title: string; date: string; locked: boolean };
-  onSaved: (meta: { title: string; date: string; locked: boolean }) => void;
+  meta: Meta;
+  onSaved: (meta: Meta) => void;
   onError: (text: string) => void;
 }) {
   const [title, setTitle] = useState(meta.title);
   const [date, setDate] = useState(meta.date);
   const [password, setPassword] = useState("");
+  const [category, setCategory] = useState(meta.category);
+  const [listed, setListed] = useState(!meta.hidden);
+  const [knownCategories, setKnownCategories] = useState<string[]>([]);
+
+  useEffect(() => {
+    fetch("/api/admin/galleries")
+      .then((res) => (res.ok ? res.json() : { galleries: [] }))
+      .then(({ galleries }: { galleries: { category: string }[] }) =>
+        setKnownCategories([...new Set(galleries.map((g) => g.category).filter(Boolean))].sort()),
+      )
+      .catch(() => {});
+  }, []);
   const [saving, setSaving] = useState(false);
 
   async function save(body: Record<string, unknown>) {
@@ -1089,7 +1137,8 @@ function SettingsPanel({
     const data = await res.json().catch(() => ({}));
     if (!res.ok) return onError(data.error ?? "Couldn't save the settings.");
     setPassword("");
-    onSaved({ title: data.gallery.title, date: data.gallery.date, locked: data.gallery.locked });
+    const g = data.gallery;
+    onSaved({ title: g.title, date: g.date, locked: g.locked, category: g.category, cover: g.cover, hidden: g.hidden });
   }
 
   const field =
@@ -1101,7 +1150,7 @@ function SettingsPanel({
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          save({ title, date, ...(password ? { password } : {}) });
+          save({ title, date, category, hidden: !listed, ...(password ? { password } : {}) });
         }}
         className="space-y-6"
       >
@@ -1112,6 +1161,38 @@ function SettingsPanel({
         <label className="block">
           <span className="mb-1.5 block text-sm text-muted">Event date</span>
           <input value={date} onChange={(e) => setDate(e.target.value)} placeholder="September 20, 2026" className={field} />
+        </label>
+        <label className="block">
+          <span className="mb-1.5 block text-sm text-muted">Category</span>
+          <input
+            value={category}
+            onChange={(e) => setCategory(e.target.value)}
+            list="known-categories"
+            placeholder="e.g. Wedding, Birthday, Corporate Event"
+            className={field}
+          />
+          <datalist id="known-categories">
+            {knownCategories.map((c) => (
+              <option key={c} value={c} />
+            ))}
+          </datalist>
+          <span className="mt-1.5 block text-xs text-muted-light">Groups collections into tabs on your homepage.</span>
+        </label>
+        <label className="flex cursor-pointer items-start gap-3">
+          <input
+            type="checkbox"
+            checked={listed}
+            onChange={(e) => setListed(e.target.checked)}
+            className="mt-0.5 size-4 accent-[#1fb895]"
+          />
+          <span>
+            <span className="block text-[15px]">Show on homepage</span>
+            <span className="block text-xs text-muted">
+              {meta.locked
+                ? "Visitors see the cover and title; the photos stay behind the password."
+                : "Visitors can open this collection from your homepage."}
+            </span>
+          </span>
         </label>
         <div>
           <label className="block">
