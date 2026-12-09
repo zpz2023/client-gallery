@@ -7,6 +7,7 @@ import type { STUDIO } from "@/data/studio";
 type Props = {
   studio: typeof STUDIO;
   collections: (PublicCollection & { displayDate: string })[];
+  isAdmin: boolean;
 };
 
 const ALL = "All";
@@ -24,7 +25,10 @@ const Svg = ({ d, className }: { d: string; className: string }) => (
   </svg>
 );
 
-export default function StudioHome({ studio, collections }: Props) {
+const coverUrl = (c: PublicCollection, w: number) =>
+  `/api/cover/${c.slug}?w=${w}&v=${encodeURIComponent(c.cover ?? "")}`;
+
+export default function StudioHome({ studio, collections, isAdmin }: Props) {
   const categories = useMemo(() => {
     const seen = new Map<string, string>();
     for (const c of collections) {
@@ -118,7 +122,23 @@ export default function StudioHome({ studio, collections }: Props) {
 
       <main className="mx-auto max-w-[1320px] px-6 pb-28 pt-10 sm:px-10">
         {shown.length === 0 ? (
-          <p className="py-24 text-center text-sm uppercase tracking-[0.18em] text-muted">Galleries coming soon</p>
+          isAdmin && collections.length === 0 ? (
+            <div className="mx-auto max-w-md py-20 text-center">
+              <p className="text-[15px] text-ink-light">No collections are on your homepage yet.</p>
+              <p className="mt-2 text-sm leading-relaxed text-muted">
+                A collection shows up here once it has at least one photo and “Show on homepage” is on in its
+                Settings.
+              </p>
+              <a
+                href="/admin"
+                className="mt-6 inline-block rounded-md bg-brand px-5 py-2.5 text-[15px] font-medium text-white hover:bg-brand-dark"
+              >
+                Go to Collections
+              </a>
+            </div>
+          ) : (
+            <p className="py-24 text-center text-sm uppercase tracking-[0.18em] text-muted">Galleries coming soon</p>
+          )
         ) : (
           <ul key={active} className="grid gap-x-8 gap-y-14 sm:grid-cols-2 lg:grid-cols-3">
             {shown.map((c, i) => (
@@ -128,10 +148,10 @@ export default function StudioHome({ studio, collections }: Props) {
               >
                 <a href={`/gallery/${c.slug}`} className="group block focus-visible:outline-none">
                   <div className="relative aspect-[3/2] overflow-hidden bg-panel ring-ink ring-offset-4 group-focus-visible:ring-1">
-                    {c.hasCover && (
+                    {c.cover && (
                       <img
-                        src={`/api/cover/${c.slug}?w=800`}
-                        srcSet={`/api/cover/${c.slug}?w=480 480w, /api/cover/${c.slug}?w=800 800w, /api/cover/${c.slug}?w=1200 1200w, /api/cover/${c.slug}?w=1600 1600w`}
+                        src={coverUrl(c, 800)}
+                        srcSet={[480, 800, 1200, 1600].map((w) => `${coverUrl(c, w)} ${w}w`).join(", ")}
                         sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
                         alt=""
                         loading={i < 3 ? "eager" : "lazy"}
@@ -161,6 +181,15 @@ export default function StudioHome({ studio, collections }: Props) {
           </ul>
         )}
       </main>
+
+      {isAdmin && (
+        <a
+          href="/admin"
+          className="fixed bottom-5 right-5 z-30 rounded-full bg-ink px-4 py-2.5 text-[13px] font-medium text-white shadow-medium transition-colors hover:bg-ink-light"
+        >
+          Manage collections
+        </a>
+      )}
 
       <footer className="border-t border-line py-10 text-center text-[11px] uppercase tracking-[0.2em] text-muted">
         © {new Date().getFullYear()} {studio.name}

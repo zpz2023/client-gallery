@@ -20,7 +20,9 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
     return new NextResponse("Not found", { status: 404 });
   }
 
-  const requested = Number(new URL(req.url).searchParams.get("w")) || 800;
+  const query = new URL(req.url).searchParams;
+  const requested = Number(query.get("w")) || 800;
+  const versioned = query.get("v") === file;
   const width = WIDTHS.find((w) => w >= requested) ?? WIDTHS[WIDTHS.length - 1];
   const source = photoPath(slug, file);
   const cached = path.join(path.dirname(source), ".covers", `${file}-${width}.webp`);
@@ -41,7 +43,11 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
   return new NextResponse(data as unknown as BodyInit, {
     headers: {
       "Content-Type": "image/webp",
-      "Cache-Control": stored.hidden ? "private, no-store" : "public, max-age=300, stale-while-revalidate=86400",
+      "Cache-Control": stored.hidden
+        ? "private, no-store"
+        : versioned
+          ? "public, max-age=31536000, immutable"
+          : "public, max-age=60",
       "X-Content-Type-Options": "nosniff",
     },
   });
