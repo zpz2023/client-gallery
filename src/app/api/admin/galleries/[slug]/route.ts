@@ -12,15 +12,13 @@ export async function GET(_req: Request, { params }: Ctx) {
   const stored = await getStored(slug);
   if (!stored) return NextResponse.json({ error: "Gallery not found." }, { status: 404 });
 
-  const photos = [...stored.photos].sort((a, b) =>
-    a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: "base" }),
-  );
   return NextResponse.json({
     gallery: {
       slug: stored.slug,
       title: stored.title,
       date: stored.date,
-      photos,
+      locked: Boolean(stored.passwordHash),
+      photos: stored.photos,
       sets: stored.sets ?? [],
     },
   });

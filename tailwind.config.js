@@ -16,6 +16,11 @@ module.exports = {
         heart: "#dc2626",
         accent: "#3b82f6",
         "accent-dark": "#2563eb",
+        // Admin editor (Pixieset-style)
+        brand: "#1fb895",
+        "brand-dark": "#189c7e",
+        "brand-soft": "#e8f7f3",
+        panel: "#f6f7f7",
         // Dark mode colors
         "dark-bg": "#0a0a0a",
         "dark-surface": "#1a1a1a",

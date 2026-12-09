@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { BRAND } from "@/data/galleries";
+import { ACCEPTED_IMAGE_TYPES as ACCEPTED, readSize, sendFile } from "@/lib/upload";
 
 type Summary = { slug: string; title: string; date: string; count: number; locked: boolean };
 type Item = {
@@ -22,7 +23,6 @@ type GallerySet = {
 };
 
 const NEW = "__new__";
-const ACCEPTED = ["image/jpeg", "image/png", "image/webp"];
 const CONCURRENCY = 3;
 
 const field =
@@ -32,51 +32,6 @@ const primary =
 const secondary =
   "rounded-full border border-ink px-5 py-2 text-sm transition-colors hover:bg-ink hover:text-paper disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink";
 const label = "mb-2 block text-sm text-muted";
-
-async function readSize(file: File) {
-  const url = URL.createObjectURL(file);
-  try {
-    const img = new Image();
-    img.src = url;
-    await img.decode();
-    return { width: img.naturalWidth, height: img.naturalHeight };
-  } catch {
-    throw new Error("This file couldn't be read as an image.");
-  } finally {
-    URL.revokeObjectURL(url);
-  }
-}
-
-function sendFile(
-  slug: string,
-  file: File,
-  size: { width: number; height: number },
-  setId: string | null,
-  onProgress: (fraction: number) => void,
-) {
-  return new Promise<void>((resolve, reject) => {
-    const xhr = new XMLHttpRequest();
-    xhr.open("POST", `/api/admin/galleries/${slug}/photos`);
-    xhr.upload.onprogress = (event) => {
-      if (event.lengthComputable) onProgress(event.loaded / event.total);
-    };
-    xhr.onload = () => {
-      if (xhr.status >= 200 && xhr.status < 300) return resolve();
-      let message = "Upload failed.";
-      try {
-        message = JSON.parse(xhr.responseText).error ?? message;
-      } catch {}
-      reject(new Error(message));
-    };
-    xhr.onerror = () => reject(new Error("Network error. Try again."));
-    const body = new FormData();
-    body.append("file", file);
-    body.append("width", String(size.width));
-    body.append("height", String(size.height));
-    if (setId) body.append("setId", setId);
-    xhr.send(body);
-  });
-}
 
 export default function UploadManager() {
   const router = useRouter();
