@@ -26,9 +26,9 @@ const icon = {
 } as const;
 
 const iconButton =
-  "inline-flex size-11 items-center justify-center rounded-full text-ink transition-colors hover:bg-ink/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink";
+  "inline-flex size-12 items-center justify-center rounded-full text-ink transition-all duration-200 hover:bg-line-light hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink";
 
-const arrowButton = `${iconButton} absolute top-1/2 -translate-y-1/2 bg-paper/70 backdrop-blur-sm`;
+const arrowButton = `${iconButton} absolute top-1/2 -translate-y-1/2 bg-white/95 backdrop-blur-md shadow-soft hover:shadow-medium`;
 
 export default function Lightbox({
   photos,
@@ -113,10 +113,10 @@ export default function Lightbox({
       role="dialog"
       aria-modal="true"
       aria-label="Photo viewer"
-      className="fade-in fixed inset-0 z-50 flex flex-col bg-paper"
+      className="fade-in fixed inset-0 z-50 flex flex-col bg-white"
     >
-      <div className="flex h-16 shrink-0 items-center justify-between px-3 sm:px-6">
-        <p className="px-2 text-sm tabular-nums text-muted" aria-live="polite">
+      <div className="flex h-20 shrink-0 items-center justify-between border-b border-line px-6 sm:px-10">
+        <p className="px-2 text-base font-medium tabular-nums text-ink-light" aria-live="polite">
           {index + 1} / {count}
         </p>
         <div className="flex items-center gap-1">
