@@ -35,13 +35,21 @@ export async function loadGallery(slug: string) {
   return stored ? { gallery: toGallery(stored), passwordHash: stored.passwordHash } : null;
 }
 
-export const summarize = (s: StoredGallery) => ({
-  slug: s.slug,
-  title: s.title,
-  date: s.date,
-  count: s.photos.length,
-  locked: Boolean(s.passwordHash),
-});
+export const summarize = (s: StoredGallery) => {
+  const firstSetPhoto = s.sets?.find((set) => set.photoIds.length)?.photoIds[0];
+  const firstByName = [...s.photos].sort((a, b) =>
+    a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: "base" }),
+  )[0]?.file;
+  return {
+    slug: s.slug,
+    title: s.title,
+    date: s.date,
+    count: s.photos.length,
+    sets: s.sets?.length ?? 0,
+    locked: Boolean(s.passwordHash),
+    cover: firstSetPhoto ?? firstByName ?? null,
+  };
+};
 
 /** "2026-09-20" (from a date input) becomes "September 20, 2026". Anything else is kept as typed. */
 export function formatEventDate(input: string) {

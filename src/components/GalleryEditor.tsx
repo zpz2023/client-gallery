@@ -616,7 +616,7 @@ export default function GalleryEditor({ initial }: { initial: EditorGallery }) {
                 <MenuItem onClick={copyLink}>Copy client link</MenuItem>
                 <MenuItem onClick={() => { setMenu(null); setTab("activity"); }}>Activity</MenuItem>
                 <MenuItem onClick={() => { setMenu(null); setTab("settings"); }}>Settings</MenuItem>
-                <MenuItem href="/admin">Upload page</MenuItem>
+                <MenuItem href="/admin/upload">Bulk upload page</MenuItem>
               </Menu>
             )}
           </div>
