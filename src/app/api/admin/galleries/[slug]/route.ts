@@ -1,9 +1,30 @@
 import { NextResponse } from "next/server";
 import { hashPassword, requireAdmin } from "@/lib/auth";
 import { formatEventDate, summarize } from "@/lib/galleries";
-import { updateStored } from "@/lib/store";
+import { getStored, updateStored } from "@/lib/store";
 
 type Ctx = { params: Promise<{ slug: string }> };
+
+export async function GET(_req: Request, { params }: Ctx) {
+  const denied = await requireAdmin();
+  if (denied) return denied;
+  const { slug } = await params;
+  const stored = await getStored(slug);
+  if (!stored) return NextResponse.json({ error: "Gallery not found." }, { status: 404 });
+
+  const photos = [...stored.photos].sort((a, b) =>
+    a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: "base" }),
+  );
+  return NextResponse.json({
+    gallery: {
+      slug: stored.slug,
+      title: stored.title,
+      date: stored.date,
+      photos,
+      sets: stored.sets ?? [],
+    },
+  });
+}
 
 export async function PATCH(req: Request, { params }: Ctx) {
   const denied = await requireAdmin();
