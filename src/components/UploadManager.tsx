@@ -369,7 +369,7 @@ export default function UploadManager() {
                     href={`/admin/gallery/${current.slug}`}
                     className="text-ink underline underline-offset-4"
                   >
-                    Activity & Sets
+                    Organize sets
                   </a>
                   <button type="button" onClick={copyLink} className="text-ink underline underline-offset-4">
                     {copied ? "Link copied" : "Copy link"}

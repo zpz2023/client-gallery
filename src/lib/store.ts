@@ -231,6 +231,30 @@ export async function updateSet(
   });
 }
 
+/** A photo lives in at most one set: moving removes it from every other set. `setId: null` leaves it unsorted. */
+export async function movePhotosToSet(
+  slug: string,
+  photoIds: string[],
+  setId: string | null,
+): Promise<GallerySet[] | null> {
+  return withLock(slug, async () => {
+    const gallery = await getStored(slug);
+    if (!gallery) return null;
+    const sets = gallery.sets ?? [];
+    if (setId && !sets.some((s) => s.id === setId)) return null;
+
+    const known = new Set(gallery.photos.map((p) => p.file));
+    const moving = new Set(photoIds.filter((id) => known.has(id)));
+    for (const set of sets) {
+      set.photoIds = set.photoIds.filter((id) => !moving.has(id));
+      if (set.id === setId) set.photoIds.push(...moving);
+    }
+    gallery.sets = sets;
+    await writeJson(slug, gallery);
+    return sets;
+  });
+}
+
 export async function deleteSet(slug: string, setId: string): Promise<boolean> {
   return withLock(slug, async () => {
     const gallery = await getStored(slug);
