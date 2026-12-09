@@ -12,15 +12,15 @@ export default function SetsNavigation({ sets, currentSetId, onSetChange }: Prop
   if (!sets || sets.length === 0) return null;
 
   return (
-    <div className="border-b border-line bg-paper">
-      <div className="mx-auto max-w-[1600px] px-4 sm:px-8 lg:px-12">
-        <div className="flex gap-1 overflow-x-auto py-2">
+    <div className="border-b border-line bg-line-light/30">
+      <div className="mx-auto max-w-[1800px] px-6 sm:px-10 lg:px-16">
+        <div className="flex gap-2 overflow-x-auto py-6">
           <button
             onClick={() => onSetChange(null)}
-            className={`whitespace-nowrap rounded px-4 py-2 text-sm transition-colors ${
+            className={`btn-pill whitespace-nowrap px-6 py-2.5 transition-all duration-300 ${
               currentSetId === null
-                ? "bg-ink text-paper"
-                : "text-muted hover:bg-line hover:text-ink"
+                ? "bg-ink text-white shadow-medium"
+                : "bg-white text-muted hover:bg-line-light hover:text-ink hover:shadow-soft"
             }`}
           >
             All Photos
@@ -29,10 +29,10 @@ export default function SetsNavigation({ sets, currentSetId, onSetChange }: Prop
             <button
               key={set.id}
               onClick={() => onSetChange(set.id)}
-              className={`whitespace-nowrap rounded px-4 py-2 text-sm transition-colors ${
+              className={`btn-pill whitespace-nowrap px-6 py-2.5 transition-all duration-300 ${
                 currentSetId === set.id
-                  ? "bg-ink text-paper"
-                  : "text-muted hover:bg-line hover:text-ink"
+                  ? "bg-ink text-white shadow-medium"
+                  : "bg-white text-muted hover:bg-line-light hover:text-ink hover:shadow-soft"
               }`}
             >
               {set.name}

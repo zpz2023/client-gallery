@@ -12,25 +12,24 @@ type Props = {
 
 export default function PhotoGrid({ photos, isFavorite, onToggleFavorite, onOpen }: Props) {
   return (
-    <div className="columns-1 gap-3 sm:columns-2 sm:gap-4 lg:columns-3">
+    <div className="grid-editorial">
       {photos.map((photo, index) => (
-        <div key={photo.id} className="group relative mb-3 break-inside-avoid sm:mb-4">
+        <div key={photo.id} className="photo-card group relative fade-in" style={{ animationDelay: `${index * 0.05}s` }}>
           <button
             type="button"
             onClick={() => onOpen(index)}
             aria-label={`Open photo ${index + 1}: ${photo.alt}`}
-            className="block w-full overflow-hidden bg-line focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+            className="block w-full overflow-hidden focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink"
             style={{ aspectRatio: `${photo.width} / ${photo.height}` }}
           >
-            {/* Plain <img> so any JPEG you drop into /public works with no extra config. */}
             <img
               src={photo.src}
               alt={photo.alt}
               width={photo.width}
               height={photo.height}
-              loading={index < 3 ? "eager" : "lazy"}
+              loading={index < 6 ? "eager" : "lazy"}
               decoding="async"
-              className="h-full w-full object-cover transition-opacity duration-300 group-hover:opacity-90"
+              className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
             />
           </button>
           <FavoriteButton

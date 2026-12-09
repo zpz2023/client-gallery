@@ -3,7 +3,8 @@
 @tailwind utilities;
 
 :root {
-  --paper: #faf8f5;
+  --paper: #ffffff;
+  --paper-warm: #fdfcfb;
 }
 
 /* Tailwind 3 sets only the width for outline-2; make the focus ring visible. */
@@ -13,6 +14,9 @@
 
 html {
   background: var(--paper);
+  font-feature-settings: "kern" 1, "liga" 1;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -21,22 +25,102 @@ html {
   }
 }
 
+/* Pic-Time inspired animations */
 @keyframes fade-in {
   from { opacity: 0; }
   to { opacity: 1; }
 }
 
 @keyframes rise-in {
-  from { opacity: 0; transform: translateY(14px); }
+  from { opacity: 0; transform: translateY(20px); }
   to { opacity: 1; transform: none; }
 }
 
-.fade-in { animation: fade-in 0.25s ease-out both; }
-.cover-in { animation: rise-in 0.9s 0.15s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+@keyframes slide-up {
+  from { opacity: 0; transform: translateY(30px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes scale-in {
+  from { opacity: 0; transform: scale(0.95); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes shimmer {
+  0% { background-position: -1000px 0; }
+  100% { background-position: 1000px 0; }
+}
+
+.fade-in { 
+  animation: fade-in 0.4s cubic-bezier(0.16, 1, 0.3, 1) both; 
+}
+
+.cover-in { 
+  animation: slide-up 1.2s 0.2s cubic-bezier(0.16, 1, 0.3, 1) both; 
+}
+
+.scale-in {
+  animation: scale-in 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Pic-Time style buttons */
+.btn-pill {
+  @apply rounded-full px-8 py-3.5 text-sm font-medium transition-all duration-300;
+  @apply hover:shadow-medium hover:scale-105;
+}
+
+.btn-primary {
+  @apply bg-ink text-paper hover:bg-ink-light;
+}
+
+.btn-secondary {
+  @apply border-2 border-ink text-ink hover:bg-ink hover:text-paper;
+}
+
+.btn-ghost {
+  @apply text-ink hover:bg-line-light;
+}
+
+/* Editorial grid spacing */
+.grid-editorial {
+  @apply columns-1 gap-6 sm:columns-2 sm:gap-8 lg:columns-3 lg:gap-10;
+}
+
+/* Refined photo cards */
+.photo-card {
+  @apply mb-6 break-inside-avoid overflow-hidden bg-line-light transition-all duration-500 sm:mb-8 lg:mb-10;
+  @apply hover:shadow-soft hover:scale-[1.02];
+}
+
+/* Typography refinements */
+.text-display {
+  @apply font-serif text-6xl font-light leading-none tracking-tight sm:text-7xl lg:text-8xl;
+}
+
+.text-hero {
+  @apply font-serif text-4xl font-light leading-tight tracking-tight sm:text-5xl lg:text-6xl;
+}
+
+/* Loading skeleton */
+.skeleton {
+  background: linear-gradient(90deg, #f5f5f5 0%, #e5e5e5 20%, #f5f5f5 40%, #f5f5f5 100%);
+  background-size: 1000px 100%;
+  animation: shimmer 2s infinite linear;
+}
 
 @media (prefers-reduced-motion: reduce) {
   .fade-in,
-  .cover-in {
+  .cover-in,
+  .scale-in {
+    animation: none;
+  }
+  
+  .btn-pill,
+  .photo-card {
+    transition: none;
+  }
+  
+  .skeleton {
     animation: none;
   }
 }

@@ -102,89 +102,88 @@ export default function GalleryView({ gallery }: { gallery: Gallery }) {
     return favoritePhotoIds.includes(photoId);
   }
 
-  const tab = (active: boolean) =>
-    `border-b py-1 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink ${
-      active ? "border-ink text-ink" : "border-transparent text-muted hover:text-ink"
-    }`;
-
   return (
     <>
       {!emailSet && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-lg bg-paper p-6 shadow-xl">
-            <h2 className="font-serif text-2xl text-ink">Welcome</h2>
-            <p className="mt-2 text-sm text-muted">
-              Enter your email to access the gallery and save your favorites.
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-6 backdrop-blur-md">
+          <div className="scale-in w-full max-w-lg rounded-3xl bg-white p-10 shadow-medium">
+            <h2 className="text-hero text-center">Welcome</h2>
+            <p className="mt-4 text-center text-base text-muted">
+              Enter your email to access the gallery and save your favorites
             </p>
             <input
               type="email"
               value={clientEmail}
               onChange={(e) => setClientEmail(e.target.value)}
               placeholder="your.email@example.com"
-              className="mt-4 w-full rounded border border-line bg-paper px-4 py-2 text-ink focus:border-ink focus:outline-none"
+              className="mt-8 w-full rounded-full border-2 border-line bg-white px-6 py-4 text-center text-base text-ink transition-all focus:border-ink focus:outline-none focus:shadow-soft"
               onKeyDown={(e) => {
                 if (e.key === "Enter" && clientEmail.includes("@")) {
                   setEmailSet(true);
                 }
               }}
+              autoFocus
             />
             <button
               onClick={() => setEmailSet(true)}
               disabled={!clientEmail.includes("@")}
-              className="mt-4 w-full rounded bg-ink px-4 py-2 text-paper transition-colors hover:bg-ink/90 disabled:opacity-50"
+              className="btn-pill btn-primary mt-6 w-full disabled:opacity-40 disabled:hover:scale-100"
             >
-              Continue
+              Continue to Gallery
             </button>
+            <p className="mt-6 text-center text-xs text-muted-light">
+              We respect your privacy. Your email is only used to identify your favorite lists.
+            </p>
           </div>
         </div>
       )}
 
-      <header id="top" className="relative h-[88svh] min-h-[520px] w-full overflow-hidden bg-ink text-white">
+      <header id="top" className="relative h-[92svh] min-h-[600px] w-full overflow-hidden bg-dark-bg text-white">
         {gallery.cover && (
           <img
             src={gallery.cover.src}
             alt={gallery.cover.alt}
             fetchPriority="high"
-            className="absolute inset-0 h-full w-full object-cover"
+            className="absolute inset-0 h-full w-full object-cover opacity-90"
           />
         )}
-        <div className="absolute inset-0 bg-gradient-to-b from-black/35 via-black/5 to-black/55" />
-        <div className="relative flex h-full flex-col items-center justify-between px-6 py-8 text-center sm:py-10">
-          <p className="font-serif text-xl font-medium sm:text-2xl">{gallery.brand}</p>
-          <div className="cover-in">
-            <h1 className="mx-auto max-w-4xl text-balance font-serif text-5xl font-light leading-[1.02] tracking-tight sm:text-7xl lg:text-8xl">
+        <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-black/10 to-black/60" />
+        <div className="relative flex h-full flex-col items-center justify-between px-8 py-12 text-center sm:py-16">
+          <p className="font-serif text-2xl font-light tracking-wide sm:text-3xl">{gallery.brand}</p>
+          <div className="cover-in max-w-5xl">
+            <h1 className="text-display mx-auto text-balance text-white drop-shadow-lg">
               {gallery.title}
             </h1>
             {gallery.date && (
-              <p className="mt-6 text-sm tracking-wide text-white/85 sm:text-base">{gallery.date}</p>
+              <p className="mt-8 text-base font-light tracking-widest text-white/90 sm:text-lg">{gallery.date}</p>
             )}
           </div>
           <a
             href="#photos"
-            className="rounded-full border border-white/60 px-6 py-2.5 text-sm transition-colors hover:bg-white hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+            className="btn-pill bg-white/95 text-ink backdrop-blur-sm hover:bg-white hover:shadow-soft"
           >
-            View gallery
+            Explore Gallery
           </a>
         </div>
       </header>
 
       <nav
         aria-label="Gallery"
-        className="sticky top-0 z-30 border-b border-line bg-paper/90 backdrop-blur-md"
+        className="sticky top-0 z-30 border-b border-line bg-white/95 shadow-sm backdrop-blur-xl"
       >
-        <div className="mx-auto flex h-16 max-w-[1600px] items-center justify-between gap-4 px-4 sm:px-8 lg:px-12">
+        <div className="mx-auto flex h-20 max-w-[1800px] items-center justify-between gap-6 px-6 sm:px-10 lg:px-16">
           <a
             href="#top"
-            className="font-serif text-xl font-medium focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink"
+            className="font-serif text-2xl font-light tracking-wide focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink"
           >
             {gallery.brand}
           </a>
-          <div className="flex flex-1 items-center justify-end gap-2 sm:gap-4">
+          <div className="flex flex-1 items-center justify-end gap-3 sm:gap-5">
             {favoriteLists.length > 0 && (
               <select
                 value={currentListId || ""}
                 onChange={(e) => setCurrentListId(e.target.value || null)}
-                className="max-w-[150px] truncate rounded border border-line bg-paper px-2 py-1 text-sm focus:border-ink focus:outline-none"
+                className="max-w-[160px] truncate rounded-full border-2 border-line bg-white px-4 py-2 text-sm font-medium focus:border-ink focus:outline-none"
               >
                 <option value="">Select list...</option>
                 {favoriteLists.map((list) => (
@@ -197,13 +196,13 @@ export default function GalleryView({ gallery }: { gallery: Gallery }) {
             <button
               type="button"
               onClick={() => setShowFavoriteManager(!showFavoriteManager)}
-              className="whitespace-nowrap rounded border border-ink px-3 py-1 text-sm transition-colors hover:bg-ink hover:text-paper"
+              className="btn-pill btn-ghost px-5 py-2"
             >
               Lists
             </button>
             <a
               href={`/api/gallery/${gallery.slug}/download?${currentListId ? `favoriteListId=${currentListId}&` : ""}${currentSetId ? `setId=${currentSetId}&` : ""}clientEmail=${encodeURIComponent(clientEmail)}`}
-              className="whitespace-nowrap rounded bg-ink px-3 py-1 text-sm text-paper transition-colors hover:bg-ink/90"
+              className="btn-pill btn-primary px-5 py-2"
             >
               Download
             </a>
@@ -211,7 +210,11 @@ export default function GalleryView({ gallery }: { gallery: Gallery }) {
               type="button"
               aria-pressed={filter === "all"}
               onClick={() => setFilter("all")}
-              className={tab(filter === "all")}
+              className={`px-4 py-2 text-sm font-medium transition-all duration-200 ${
+                filter === "all"
+                  ? "border-b-2 border-ink text-ink"
+                  : "border-b-2 border-transparent text-muted hover:text-ink"
+              }`}
             >
               All
             </button>
@@ -219,9 +222,18 @@ export default function GalleryView({ gallery }: { gallery: Gallery }) {
               type="button"
               aria-pressed={filter === "favorites"}
               onClick={() => setFilter("favorites")}
-              className={tab(filter === "favorites")}
+              className={`flex items-center gap-1.5 px-4 py-2 text-sm font-medium transition-all duration-200 ${
+                filter === "favorites"
+                  ? "border-b-2 border-ink text-ink"
+                  : "border-b-2 border-transparent text-muted hover:text-ink"
+              }`}
             >
-              ★ {favoritePhotos.length > 0 && favoritePhotos.length}
+              <span>Favorites</span>
+              {favoritePhotos.length > 0 && (
+                <span className="rounded-full bg-ink px-2 py-0.5 text-xs text-white">
+                  {favoritePhotos.length}
+                </span>
+              )}
             </button>
           </div>
         </div>
@@ -236,13 +248,13 @@ export default function GalleryView({ gallery }: { gallery: Gallery }) {
       )}
 
       {showFavoriteManager && emailSet && (
-        <div className="border-b border-line bg-line/50 py-6">
-          <div className="mx-auto max-w-[1600px] px-4 sm:px-8 lg:px-12">
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="font-serif text-2xl">Your Favorite Lists</h2>
+        <div className="border-b border-line bg-line-light/50 py-10">
+          <div className="mx-auto max-w-[1800px] px-6 sm:px-10 lg:px-16">
+            <div className="mb-8 flex items-center justify-between">
+              <h2 className="text-hero">Your Favorite Lists</h2>
               <button
                 onClick={() => setShowFavoriteManager(false)}
-                className="text-sm text-muted hover:text-ink"
+                className="btn-pill btn-ghost px-5 py-2"
               >
                 Close
               </button>
@@ -263,16 +275,16 @@ export default function GalleryView({ gallery }: { gallery: Gallery }) {
 
       <main
         id="photos"
-        className="mx-auto min-h-[60svh] max-w-[1600px] scroll-mt-16 px-4 py-10 sm:px-8 sm:py-14 lg:px-12"
+        className="mx-auto min-h-[60svh] max-w-[1800px] scroll-mt-20 px-6 py-16 sm:px-10 sm:py-20 lg:px-16 lg:py-24"
       >
         {!currentListId && emailSet && favoriteLists.length === 0 && (
-          <div className="mb-6 rounded-lg border border-line bg-paper p-4 text-center">
-            <p className="text-sm text-muted">
+          <div className="mb-10 scale-in rounded-2xl border border-line bg-line-light p-8 text-center shadow-soft">
+            <p className="text-base text-muted">
               💡 Create a favorite list to save your top photos and share them with the photographer
             </p>
             <button
               onClick={() => setShowFavoriteManager(true)}
-              className="mt-2 text-sm text-ink hover:underline"
+              className="btn-pill btn-secondary mt-4"
             >
               Create Your First List
             </button>
@@ -310,8 +322,9 @@ export default function GalleryView({ gallery }: { gallery: Gallery }) {
         )}
       </main>
 
-      <footer className="border-t border-line py-12 text-center">
-        <p className="font-serif text-xl">{gallery.brand}</p>
+      <footer className="border-t border-line bg-line-light/30 py-16 text-center">
+        <p className="font-serif text-3xl font-light tracking-wide text-ink-light">{gallery.brand}</p>
+        <p className="mt-3 text-sm text-muted">© {new Date().getFullYear()} All rights reserved</p>
       </footer>
 
       {lightbox && (
