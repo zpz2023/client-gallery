@@ -134,3 +134,4 @@ storage/                    uploaded galleries (created automatically)
 
 Fonts (Cormorant Garamond and DM Sans) are installed from npm, so nothing loads from an external site.
 # client-gallery
+# brandbatch
