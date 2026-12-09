@@ -12,6 +12,8 @@ type Summary = {
   sets: number;
   locked: boolean;
   cover: string | null;
+  category: string;
+  hidden: boolean;
 };
 
 const field =
@@ -108,7 +110,7 @@ export default function CollectionsHome() {
                   <div className="relative aspect-[4/3] overflow-hidden bg-panel">
                     {g.cover ? (
                       <img
-                        src={`/api/photos/${g.slug}/${g.cover}`}
+                        src={`/api/cover/${g.slug}?w=800`}
                         alt=""
                         loading="lazy"
                         className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
@@ -117,15 +119,22 @@ export default function CollectionsHome() {
                       <div className="flex h-full items-center justify-center text-sm text-muted">No photos yet</div>
                     )}
                     <span className="absolute inset-0 bg-black/0 transition-colors group-hover:bg-black/10" />
-                    {g.locked && (
-                      <span className="absolute right-3 top-3 rounded-full bg-white/90 px-2.5 py-1 text-[11px] font-medium uppercase tracking-[0.1em] text-ink-light">
-                        Password
-                      </span>
-                    )}
+                    <div className="absolute right-3 top-3 flex gap-1.5">
+                      {g.hidden && (
+                        <span className="rounded-full bg-ink/80 px-2.5 py-1 text-[11px] font-medium uppercase tracking-[0.1em] text-white">
+                          Hidden
+                        </span>
+                      )}
+                      {g.locked && (
+                        <span className="rounded-full bg-white/90 px-2.5 py-1 text-[11px] font-medium uppercase tracking-[0.1em] text-ink-light">
+                          Password
+                        </span>
+                      )}
+                    </div>
                   </div>
                   <p className="mt-4 truncate text-[17px] group-hover:text-brand-dark">{g.title}</p>
                   <p className="mt-1 text-sm text-muted">
-                    {[g.date, `${g.count} ${g.count === 1 ? "photo" : "photos"}`, g.sets ? `${g.sets} ${g.sets === 1 ? "set" : "sets"}` : null]
+                    {[g.category, g.date, `${g.count} ${g.count === 1 ? "photo" : "photos"}`, g.sets ? `${g.sets} ${g.sets === 1 ? "set" : "sets"}` : null]
                       .filter(Boolean)
                       .join(" · ")}
                   </p>
@@ -136,15 +145,21 @@ export default function CollectionsHome() {
         )}
       </main>
 
-      {creating && <NewCollectionDialog onClose={() => setCreating(false)} />}
+      {creating && (
+        <NewCollectionDialog
+          categories={[...new Set((galleries ?? []).map((g) => g.category).filter(Boolean))].sort()}
+          onClose={() => setCreating(false)}
+        />
+      )}
     </div>
   );
 }
 
-function NewCollectionDialog({ onClose }: { onClose: () => void }) {
+function NewCollectionDialog({ categories, onClose }: { categories: string[]; onClose: () => void }) {
   const router = useRouter();
   const [title, setTitle] = useState("");
   const [date, setDate] = useState("");
+  const [category, setCategory] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -161,7 +176,7 @@ function NewCollectionDialog({ onClose }: { onClose: () => void }) {
     const res = await fetch("/api/admin/galleries", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ title, date }),
+      body: JSON.stringify({ title, date, category }),
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
@@ -191,6 +206,21 @@ function NewCollectionDialog({ onClose }: { onClose: () => void }) {
         <label className="block">
           <span className="mb-1.5 block text-sm text-muted">Event date (optional)</span>
           <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className={field} />
+        </label>
+        <label className="mt-5 block">
+          <span className="mb-1.5 block text-sm text-muted">Category (optional)</span>
+          <input
+            value={category}
+            onChange={(e) => setCategory(e.target.value)}
+            list="new-collection-categories"
+            placeholder="e.g. Wedding, Birthday"
+            className={field}
+          />
+          <datalist id="new-collection-categories">
+            {categories.map((c) => (
+              <option key={c} value={c} />
+            ))}
+          </datalist>
         </label>
         {error && <p className="mt-4 text-sm text-heart">{error}</p>}
         <div className="mt-8 flex justify-end gap-3">

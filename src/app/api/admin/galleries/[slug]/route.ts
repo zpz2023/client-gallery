@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { hashPassword, requireAdmin } from "@/lib/auth";
-import { formatEventDate, summarize } from "@/lib/galleries";
+import { cleanCategory, coverFile, formatEventDate, summarize } from "@/lib/galleries";
 import { getStored, updateStored } from "@/lib/store";
 
 type Ctx = { params: Promise<{ slug: string }> };
@@ -18,6 +18,9 @@ export async function GET(_req: Request, { params }: Ctx) {
       title: stored.title,
       date: stored.date,
       locked: Boolean(stored.passwordHash),
+      category: stored.category ?? "",
+      cover: coverFile(stored),
+      hidden: Boolean(stored.hidden),
       photos: stored.photos,
       sets: stored.sets ?? [],
     },
@@ -30,7 +33,10 @@ export async function PATCH(req: Request, { params }: Ctx) {
   const { slug } = await params;
   const body = await req.json().catch(() => ({}));
 
-  const patch: { title?: string; date?: string; passwordHash?: string | null } = {};
+  const patch: Parameters<typeof updateStored>[1] = {};
+  if (typeof body.category === "string") patch.category = cleanCategory(body.category) ?? null;
+  if (typeof body.cover === "string") patch.cover = body.cover;
+  if (typeof body.hidden === "boolean") patch.hidden = body.hidden;
   if (typeof body.title === "string" && body.title.trim()) patch.title = body.title.trim().slice(0, 120);
   if (typeof body.date === "string") patch.date = formatEventDate(body.date).slice(0, 60);
   if (body.password === null) {

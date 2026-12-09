@@ -1,5 +1,5 @@
 import { BRAND, galleries as codeGalleries, type Gallery } from "@/data/galleries";
-import { getStored, type StoredGallery } from "./store";
+import { getStored, listStored, type StoredGallery } from "./store";
 
 export { BRAND };
 
@@ -16,12 +16,13 @@ export function toGallery(s: StoredGallery): Gallery {
       height: p.height,
       alt: `${s.title}, photo ${i + 1}`,
     }));
+  const cover = coverFile(s);
   return {
     slug: s.slug,
     brand: s.brand,
     title: s.title,
     date: s.date,
-    cover: photos[0] ? { src: photos[0].src, alt: s.title } : undefined,
+    cover: cover ? { src: `/api/photos/${s.slug}/${cover}`, alt: s.title } : undefined,
     photos,
     sets: s.sets,
   };
@@ -35,21 +36,69 @@ export async function loadGallery(slug: string) {
   return stored ? { gallery: toGallery(stored), passwordHash: stored.passwordHash } : null;
 }
 
-export const summarize = (s: StoredGallery) => {
+const byName = (a: { name: string }, b: { name: string }) =>
+  a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: "base" });
+
+/** The chosen cover, else the first photo of the first non-empty set, else the first photo by name. */
+export function coverFile(s: StoredGallery): string | null {
+  if (s.cover && s.photos.some((p) => p.file === s.cover)) return s.cover;
   const firstSetPhoto = s.sets?.find((set) => set.photoIds.length)?.photoIds[0];
-  const firstByName = [...s.photos].sort((a, b) =>
-    a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: "base" }),
-  )[0]?.file;
-  return {
-    slug: s.slug,
-    title: s.title,
-    date: s.date,
-    count: s.photos.length,
-    sets: s.sets?.length ?? 0,
-    locked: Boolean(s.passwordHash),
-    cover: firstSetPhoto ?? firstByName ?? null,
-  };
+  return firstSetPhoto ?? [...s.photos].sort(byName)[0]?.file ?? null;
+}
+
+export const summarize = (s: StoredGallery) => ({
+  slug: s.slug,
+  title: s.title,
+  date: s.date,
+  count: s.photos.length,
+  sets: s.sets?.length ?? 0,
+  locked: Boolean(s.passwordHash),
+  cover: coverFile(s),
+  category: s.category ?? "",
+  hidden: Boolean(s.hidden),
+});
+
+/** Collapses spacing and caps length; empty means "no category". */
+export const cleanCategory = (value: string) => value.replace(/\s+/g, " ").trim().slice(0, 40) || undefined;
+
+export type PublicCollection = {
+  slug: string;
+  title: string;
+  date: string;
+  category: string;
+  locked: boolean;
+  hasCover: boolean;
 };
+
+const eventTime = (s: StoredGallery) => {
+  const t = Date.parse(s.date);
+  return Number.isNaN(t) ? Date.parse(s.createdAt) : t;
+};
+
+/** Galleries shown on the public homepage, newest event first. */
+export async function listPublicCollections(): Promise<PublicCollection[]> {
+  return (await listStored())
+    .filter((s) => !s.hidden && s.photos.length > 0)
+    .sort((a, b) => eventTime(b) - eventTime(a))
+    .map((s) => ({
+      slug: s.slug,
+      title: s.title,
+      date: s.date,
+      category: s.category ?? "",
+      locked: Boolean(s.passwordHash),
+      hasCover: coverFile(s) !== null,
+    }));
+}
+
+/** "December 6, 2026" becomes "December 6th, 2026"; anything that isn't a date is kept as typed. */
+export function ordinalDate(value: string) {
+  const match = value.match(/^([A-Za-z]+) (\d{1,2}), (\d{4})$/);
+  if (!match) return value;
+  const day = Number(match[2]);
+  const suffix =
+    day % 100 >= 11 && day % 100 <= 13 ? "th" : ({ 1: "st", 2: "nd", 3: "rd" } as Record<number, string>)[day % 10] ?? "th";
+  return `${match[1]} ${day}${suffix}, ${match[3]}`;
+}
 
 /** "2026-09-20" (from a date input) becomes "September 20, 2026". Anything else is kept as typed. */
 export function formatEventDate(input: string) {
