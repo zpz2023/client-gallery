@@ -11,6 +11,14 @@ type Item = {
   status: "queued" | "uploading" | "done" | "error";
   progress: number;
   error?: string;
+  setId?: string;
+};
+
+type GallerySet = {
+  id: string;
+  name: string;
+  description?: string;
+  photoIds: string[];
 };
 
 const NEW = "__new__";
@@ -43,6 +51,7 @@ function sendFile(
   slug: string,
   file: File,
   size: { width: number; height: number },
+  setId: string | null,
   onProgress: (fraction: number) => void,
 ) {
   return new Promise<void>((resolve, reject) => {
@@ -64,6 +73,7 @@ function sendFile(
     body.append("file", file);
     body.append("width", String(size.width));
     body.append("height", String(size.height));
+    if (setId) body.append("setId", setId);
     xhr.send(body);
   });
 }
@@ -83,6 +93,25 @@ export default function UploadManager() {
   const [password, setPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
 
+  // Sets management
+  const [sets, setSets] = useState<GallerySet[]>([]);
+  const [uploadToSet, setUploadToSet] = useState<string | null>(null);
+  const [showNewSetForm, setShowNewSetForm] = useState(false);
+  const [newSetName, setNewSetName] = useState("");
+  const [newSetDescription, setNewSetDescription] = useState("");
+
+  const loadSets = useCallback(async (slug: string) => {
+    try {
+      const res = await fetch(`/api/gallery/${slug}/sets`);
+      if (res.ok) {
+        const data = await res.json();
+        setSets(data.sets || []);
+      }
+    } catch (error) {
+      console.error("Failed to load sets:", error);
+    }
+  }, []);
+
   const load = useCallback(
     async (select?: string) => {
       const res = await fetch("/api/admin/galleries");
@@ -93,9 +122,13 @@ export default function UploadManager() {
       const data = await res.json();
       const list: Summary[] = data.galleries;
       setGalleries(list);
-      setSelected((current) => select ?? (current || list[0]?.slug || NEW));
+      const selectedSlug = select ?? (list[0]?.slug || NEW);
+      setSelected(selectedSlug);
+      if (selectedSlug !== NEW) {
+        loadSets(selectedSlug);
+      }
     },
-    [router],
+    [router, loadSets],
   );
 
   useEffect(() => {
@@ -148,7 +181,7 @@ export default function UploadManager() {
 
     const batch = files.map((file, i) => ({ file, key: `${Date.now()}-${i}-${file.name}` }));
     setItems((prev) => [
-      ...batch.map((b) => ({ key: b.key, name: b.file.name, status: "queued" as const, progress: 0 })),
+      ...batch.map((b) => ({ key: b.key, name: b.file.name, status: "queued" as const, progress: 0, setId: uploadToSet || undefined })),
       ...prev,
     ]);
     const patch = (key: string, change: Partial<Item>) =>
@@ -162,7 +195,7 @@ export default function UploadManager() {
           if (!ACCEPTED.includes(file.type)) throw new Error("Only JPEG, PNG or WebP photos.");
           patch(key, { status: "uploading" });
           const size = await readSize(file);
-          await sendFile(slug, file, size, (p) => patch(key, { progress: p }));
+          await sendFile(slug, file, size, uploadToSet, (p) => patch(key, { progress: p }));
           patch(key, { status: "done", progress: 1 });
         } catch (err) {
           patch(key, { status: "error", error: err instanceof Error ? err.message : "Upload failed." });
@@ -171,6 +204,35 @@ export default function UploadManager() {
     }
     await Promise.all(Array.from({ length: CONCURRENCY }, worker));
     await load(slug);
+    if (uploadToSet) {
+      await loadSets(slug);
+    }
+  }
+
+  async function createNewSet() {
+    if (!current || !newSetName.trim()) return;
+    try {
+      const res = await fetch(`/api/gallery/${current.slug}/sets`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: newSetName,
+          description: newSetDescription || undefined,
+        }),
+      });
+      
+      if (res.ok) {
+        const data = await res.json();
+        await loadSets(current.slug);
+        setUploadToSet(data.set.id);
+        setNewSetName("");
+        setNewSetDescription("");
+        setShowNewSetForm(false);
+        setMessage(`Created set: ${data.set.name}`);
+      }
+    } catch (error) {
+      setMessage("Failed to create set");
+    }
   }
 
   async function copyLink() {
@@ -220,8 +282,15 @@ export default function UploadManager() {
                 value={selected}
                 disabled={uploading}
                 onChange={(event) => {
-                  setSelected(event.target.value);
+                  const newValue = event.target.value;
+                  setSelected(newValue);
                   setMessage(null);
+                  setUploadToSet(null);
+                  if (newValue !== NEW) {
+                    loadSets(newValue);
+                  } else {
+                    setSets([]);
+                  }
                 }}
                 className={field}
               >
@@ -305,6 +374,89 @@ export default function UploadManager() {
                   <button type="button" onClick={copyLink} className="text-ink underline underline-offset-4">
                     {copied ? "Link copied" : "Copy link"}
                   </button>
+                </div>
+
+                {/* Set Selector */}
+                <div className="mt-6 rounded-2xl border-2 border-line bg-line-light/30 p-6">
+                  <div className="mb-4 flex items-center justify-between">
+                    <label className="text-sm font-medium text-ink">Upload photos to:</label>
+                    <button
+                      type="button"
+                      onClick={() => setShowNewSetForm(!showNewSetForm)}
+                      className="btn-pill btn-secondary px-4 py-2 text-xs"
+                    >
+                      {showNewSetForm ? "Cancel" : "+ New Set"}
+                    </button>
+                  </div>
+
+                  {showNewSetForm ? (
+                    <div className="space-y-3">
+                      <input
+                        type="text"
+                        value={newSetName}
+                        onChange={(e) => setNewSetName(e.target.value)}
+                        placeholder="Set name (e.g., Ceremony)"
+                        className="w-full rounded-full border-2 border-line px-4 py-2 text-sm focus:border-ink focus:outline-none"
+                      />
+                      <input
+                        type="text"
+                        value={newSetDescription}
+                        onChange={(e) => setNewSetDescription(e.target.value)}
+                        placeholder="Description (optional)"
+                        className="w-full rounded-full border-2 border-line px-4 py-2 text-sm focus:border-ink focus:outline-none"
+                      />
+                      <button
+                        type="button"
+                        onClick={createNewSet}
+                        disabled={!newSetName.trim()}
+                        className="btn-pill btn-primary w-full disabled:opacity-40"
+                      >
+                        Create & Upload to This Set
+                      </button>
+                    </div>
+                  ) : (
+                    <>
+                      <select
+                        value={uploadToSet || ""}
+                        onChange={(e) => setUploadToSet(e.target.value || null)}
+                        className="w-full rounded-full border-2 border-line bg-white px-6 py-3 text-base focus:border-ink focus:outline-none"
+                      >
+                        <option value="">📁 All Photos (No specific set)</option>
+                        {sets.map((set) => (
+                          <option key={set.id} value={set.id}>
+                            📂 {set.name} ({set.photoIds.length} photos)
+                          </option>
+                        ))}
+                      </select>
+
+                      {uploadToSet && (
+                        <div className="mt-3 rounded-full bg-accent/10 px-4 py-2 text-center text-sm text-accent">
+                          ✓ Photos will be automatically added to{" "}
+                          <strong>{sets.find((s) => s.id === uploadToSet)?.name}</strong>
+                        </div>
+                      )}
+
+                      {sets.length > 0 && (
+                        <div className="mt-4 flex flex-wrap gap-2">
+                          <span className="text-xs text-muted">Quick switch:</span>
+                          {sets.map((set) => (
+                            <button
+                              key={set.id}
+                              type="button"
+                              onClick={() => setUploadToSet(set.id)}
+                              className={`rounded-full px-3 py-1 text-xs transition-all ${
+                                uploadToSet === set.id
+                                  ? "bg-ink text-white"
+                                  : "border border-line bg-white hover:border-ink"
+                              }`}
+                            >
+                              {set.name}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </>
+                  )}
                 </div>
 
                 <label

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/auth";
-import { addPhoto, detectImage, getStored } from "@/lib/store";
+import { addPhoto, detectImage, getStored, updateSet } from "@/lib/store";
 
 const MAX_BYTES = 40 * 1024 * 1024;
 
@@ -47,5 +47,19 @@ export async function POST(req: Request, { params }: { params: Promise<{ slug: s
     height: Math.round(height),
   });
   if (!photo) return NextResponse.json({ error: "Gallery not found." }, { status: 404 });
+  
+  // If setId is provided, add photo to that set
+  const setId = form.get("setId");
+  if (setId && typeof setId === "string") {
+    const gallery = await getStored(slug);
+    if (gallery) {
+      const set = gallery.sets?.find(s => s.id === setId);
+      if (set) {
+        const updatedPhotoIds = [...set.photoIds, photo.file];
+        await updateSet(slug, setId, { photoIds: updatedPhotoIds });
+      }
+    }
+  }
+  
   return NextResponse.json({ photo }, { status: 201 });
 }
