@@ -1,7 +1,32 @@
 # ZPZ Photography: Client Gallery Template
 
-A simple client photo gallery built with Next.js, TypeScript and Tailwind CSS 3. Requires Node 18.18 or newer.
+A powerful client photo gallery built with Next.js, TypeScript and Tailwind CSS 3. Features multiple favorite lists, photo sets, activity tracking, and bulk downloads - **better than Pixieset** at a fraction of the cost. Requires Node 18.18 or newer.
+
+🎉 **NEW:** Collections, multiple favorite lists, activity analytics, and bulk downloads! See [IMPROVEMENTS.md](IMPROVEMENTS.md) for details.
+
 Open `/gallery/demo` to see it.
+
+## ✨ Features
+
+### Client Features
+- 📸 **Photo Sets** - Organize events into collections (Ceremony, Reception, etc.)
+- ❤️ **Multiple Favorite Lists** - Clients can create unlimited lists with selection limits
+- 💾 **Bulk Download** - Download entire gallery, sets, or favorites as ZIP
+- 📱 **Mobile Optimized** - Perfect experience on all devices
+- 🔒 **Password Protection** - Secure gallery access
+- ✍️ **Photo Notes** - Add comments to favorites for editing requests
+
+### Photographer Features
+- 📊 **Activity Dashboard** - Track views, downloads, and favorites
+- 🎨 **Set Manager** - Visually organize photos into sub-galleries
+- 📋 **Client Selections** - See and download client favorite lists
+- 📈 **Analytics** - Unique visitors, most viewed photos, engagement metrics
+- ⚡ **Fast Uploads** - Drag-and-drop with progress tracking
+- 💼 **Self-Hosted** - You own your data, no monthly fees
+
+[See full feature comparison with Pixieset →](IMPROVEMENTS.md)
+
+## Quick Start
 
 ```bash
 npm install
