@@ -67,7 +67,8 @@ export type PublicCollection = {
   date: string;
   category: string;
   locked: boolean;
-  hasCover: boolean;
+  /** Cover file name, used to version the cover URL so a new cover isn't served from cache. */
+  cover: string | null;
 };
 
 const eventTime = (s: StoredGallery) => {
@@ -86,7 +87,7 @@ export async function listPublicCollections(): Promise<PublicCollection[]> {
       date: s.date,
       category: s.category ?? "",
       locked: Boolean(s.passwordHash),
-      hasCover: coverFile(s) !== null,
+      cover: coverFile(s),
     }));
 }
 

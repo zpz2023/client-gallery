@@ -54,7 +54,10 @@ export default function CollectionsHome() {
               Bulk upload
             </a>
           </nav>
-          <button type="button" onClick={logout} className="ml-auto text-sm text-muted hover:text-ink">
+          <a href="/" target="_blank" rel="noopener" className="ml-auto text-sm text-ink-light hover:text-ink">
+            View site ↗
+          </a>
+          <button type="button" onClick={logout} className="text-sm text-muted hover:text-ink">
             Log out
           </button>
         </div>
@@ -110,7 +113,7 @@ export default function CollectionsHome() {
                   <div className="relative aspect-[4/3] overflow-hidden bg-panel">
                     {g.cover ? (
                       <img
-                        src={`/api/cover/${g.slug}?w=800`}
+                        src={`/api/cover/${g.slug}?w=800&v=${encodeURIComponent(g.cover)}`}
                         alt=""
                         loading="lazy"
                         className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
@@ -138,6 +141,11 @@ export default function CollectionsHome() {
                       .filter(Boolean)
                       .join(" · ")}
                   </p>
+                  {(g.count === 0 || g.hidden) && (
+                    <p className="mt-1 text-xs text-muted-light">
+                      {g.hidden ? "Not on your homepage (hidden in Settings)" : "Add photos to show it on your homepage"}
+                    </p>
+                  )}
                 </a>
               </li>
             ))}
