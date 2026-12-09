@@ -123,6 +123,7 @@ export async function createStored(input: {
     passwordHash: input.passwordHash,
     createdAt: new Date().toISOString(),
     photos: [],
+    sets: [{ id: newSetId(), name: "Highlights", photoIds: [] }],
   };
   await fs.mkdir(dirOf(slug), { recursive: true });
   await writeJson(slug, gallery);
@@ -192,6 +193,27 @@ export const MIME_BY_EXT: Record<string, string> = {
   ".webp": "image/webp",
 };
 
+const newSetId = () => `set-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
+
+/** Ids missing from `order` keep their relative position after the listed ones. */
+export async function reorderSets(slug: string, order: string[]): Promise<GallerySet[] | null> {
+  return withLock(slug, async () => {
+    const gallery = await getStored(slug);
+    if (!gallery) return null;
+    const sets = gallery.sets ?? [];
+    const rank = (id: string) => {
+      const i = order.indexOf(id);
+      return i === -1 ? order.length : i;
+    };
+    gallery.sets = sets
+      .map((set, i) => ({ set, i }))
+      .sort((a, b) => rank(a.set.id) - rank(b.set.id) || a.i - b.i)
+      .map(({ set }) => set);
+    await writeJson(slug, gallery);
+    return gallery.sets;
+  });
+}
+
 export async function addSet(slug: string, name: string, description?: string): Promise<GallerySet | null> {
   return withLock(slug, async () => {
     const gallery = await getStored(slug);
@@ -199,7 +221,7 @@ export async function addSet(slug: string, name: string, description?: string): 
     
     if (!gallery.sets) gallery.sets = [];
     const set: GallerySet = {
-      id: `set-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`,
+      id: newSetId(),
       name,
       description,
       photoIds: [],

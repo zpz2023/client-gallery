@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { addSet, getStored, updateSet, deleteSet } from "@/lib/store";
+import { addSet, getStored, updateSet, deleteSet, reorderSets } from "@/lib/store";
 import { hasGalleryAccess, requireAdmin } from "@/lib/auth";
 
 type Ctx = { params: Promise<{ slug: string }> };
@@ -41,7 +41,17 @@ export async function PATCH(request: NextRequest, { params }: Ctx) {
   const { slug } = await params;
 
   const body = await request.json().catch(() => ({}));
-  const { setId, name, description, photoIds } = body;
+  const { setId, name, description, photoIds, order } = body;
+
+  if (Array.isArray(order)) {
+    const sets = await reorderSets(
+      slug,
+      order.filter((id: unknown): id is string => typeof id === "string"),
+    );
+    if (!sets) return NextResponse.json({ error: "Gallery not found" }, { status: 404 });
+    return NextResponse.json({ sets });
+  }
+
   if (!setId || typeof setId !== "string") {
     return NextResponse.json({ error: "Set ID is required" }, { status: 400 });
   }
